@@ -1,0 +1,11 @@
+.env
+*.bak
+docker-compose.override.yml
+store/node_modules/
+store/dist/
+
+# Magento core is downloaded by setup.sh, but keep the landing page
+bbbbbbbb/*
+!bbbbbbbb/pub/
+bbbbbbbb/pub/*
+!bbbbbbbb/pub/landing/

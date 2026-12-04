@@ -1,0 +1,92 @@
+services:
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: magento_nginx
+    depends_on: [phpfpm, store]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./bbbbbbbb:/var/www/html:cached
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+  store:
+    build: ./store
+    container_name: magento_store
+    restart: unless-stopped
+
+  phpfpm:
+    build: ./php
+    container_name: magento_php
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      opensearch:
+        condition: service_started
+    environment:
+      COMPOSER_AUTH: '{"http-basic":{"repo.magento.com":{"username":"${MAGENTO_PUBLIC_KEY}","password":"${MAGENTO_PRIVATE_KEY}"}}}'
+    volumes:
+      - ./bbbbbbbb:/var/www/html:cached
+      - composer_cache:/root/.composer
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.6
+    container_name: magento_db
+    command: --max_allowed_packet=64M --innodb_buffer_pool_size=1G --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: magento_redis
+    restart: unless-stopped
+
+  opensearch:
+    image: opensearchproject/opensearch:2.12.0
+    container_name: magento_opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - os_data:/usr/share/opensearch/data
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: magento_mail
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: magento_pma
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8080:80"
+    depends_on: [db]
+    profiles: ["tools"]
+
+volumes:
+  db_data:
+  os_data:
+  composer_cache:
