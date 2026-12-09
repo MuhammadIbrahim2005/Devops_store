@@ -1,0 +1,7 @@
+services:
+  store:
+    build: !reset null
+    image: ibrahimo23/store:${IMAGE_TAG:-latest}
+  phpfpm:
+    build: !reset null
+    image: ibrahimo23/php:${IMAGE_TAG:-latest}
