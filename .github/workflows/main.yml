@@ -20,7 +20,7 @@ jobs:
       - name: Compile (install deps and build React)
         working-directory: store
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Unit tests
