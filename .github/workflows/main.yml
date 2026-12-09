@@ -1,0 +1,52 @@
+name: Devops_StorePipeline
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Compile (install deps and build React)
+        working-directory: store
+        run: |
+          npm ci
+          npm run build
+
+      - name: Unit tests
+        working-directory: store
+        run: npm test --if-present
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push store image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./store
+          push: true
+          tags: |
+            ibrahimo23/devops-store-react:latest
+            ibrahimo23/devops-store-react:${{ github.sha }}
+
+      - name: Build and push php image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./php
+          push: true
+          tags: |
+            ibrahimo23/devops-store-php:latest
+            ibrahimo23/devops-store-php:${{ github.sha }}
