@@ -1,4 +1,4 @@
-name: mystore Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
@@ -31,12 +31,12 @@ jobs:
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
       - name: Build store image
-        run: docker build -t ibrahimo23/devops-store-react:latest -t ibrahimo23/devops-store-react:${{ github.sha }} ./store
+        run: docker build -t ibrahimo23/store:latest -t ibrahimo23/store:${{ github.sha }} ./store
 
       - name: Build php image
-        run: docker build -t ibrahimo23/devops-store-php:latest -t ibrahimo23/devops-store-php:${{ github.sha }} ./php
+        run: docker build -t ibrahimo23/php:latest -t ibrahimo23/php:${{ github.sha }} ./php
 
       - name: Push images to Docker Hub
         run: |
-          docker push ibrahimo23/devops-store-react --all-tags
-          docker push ibrahimo23/devops-store-php --all-tags
+          docker push ibrahimo23/store --all-tags
+          docker push ibrahimo23/php --all-tags
